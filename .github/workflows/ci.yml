@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20.x, 22.x]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Good fixtures must exit 0
+        run: |
+          for f in examples/dockerfile-good examples/k8s-good.yaml examples/tf-good examples/cfn-good.yaml; do
+            node dist/cli.js "$f" || { echo "::error::$f should be clean"; exit 1; }
+          done
+      - name: Bad fixtures must exit 1
+        run: |
+          for f in examples/dockerfile-bad examples/k8s-bad.yaml examples/tf-bad examples/cfn-bad.yaml; do
+            node dist/cli.js "$f"; rc=$?
+            [ "$rc" -eq 1 ] || { echo "::error::$f should fail the gate (exit $rc)"; exit 1; }
+          done
+      - name: Rule docs must not drift
+        run: |
+          npm run docs:rules
+          git diff --exit-code docs/RULES.md || {
+            echo "::error::docs/RULES.md is stale — run 'npm run docs:rules' and commit";
+            exit 1;
+          }

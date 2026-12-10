@@ -1,0 +1,51 @@
+# Real-world-messy fixture: deliberately awkward but VALID YAML.
+# Covers: tabs inside block scalars and flow separators, comments inside
+# multi-line flow collections, anchors/aliases with merge keys, crunched JSON.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: messy
+  labels: { tier: "weird",
+    # comment inside a flow mapping continuation line
+    app: messy }
+data:
+  script: |
+    #!/bin/sh
+    	tabs	inside	block scalars	are fine
+  crampedJson: '{"Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}'
+---
+# Anchors + aliases + merge keys
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anchored
+  labels: &common
+    app: anchor-app
+    tier: backend
+spec:
+  selector:
+    matchLabels: *common
+  template:
+    metadata:
+      labels: *common
+    spec:
+      securityContext: &hardened
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: base
+          image: registry.internal/app:2.3.1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          securityContext:
+            <<: *hardened
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ "ALL", ]	# trailing comma in flow seq is legal, tab before comment is legal
+---
+apiVersion: v1
+kind: Service
+metadata: { name: cramped }
+spec:
+  type: ClusterIP
+  selector: {app: messy}
+  ports: [{port: 80,targetPort:8080,protocol: TCP}]

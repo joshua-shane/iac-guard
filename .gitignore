@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.cache/
+.env
+*.log
+# generated reports
+*.sarif
+iac-guard-report.*

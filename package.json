@@ -1,0 +1,56 @@
+{
+  "name": "iac-guard",
+  "version": "0.1.0",
+  "description": "Offline infrastructure-as-code security checker for Terraform, Kubernetes, Dockerfiles, and CloudFormation. 60+ rules, SARIF output, plan-file mode, PR diff gating, inline suppressions and baselines. Zero network access.",
+  "type": "module",
+  "bin": {
+    "iac-guard": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "docs/RULES.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node scripts/run-tests.mjs",
+    "docs:rules": "node scripts/generate-rules-doc.mjs",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "infrastructure-as-code",
+    "terraform",
+    "kubernetes",
+    "dockerfile",
+    "cloudformation",
+    "security",
+    "static-analysis",
+    "sarif",
+    "ci",
+    "devsecops"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/joshua-shane/iac-guard"
+  },
+  "bugs": {
+    "url": "https://github.com/joshua-shane/iac-guard/issues"
+  },
+  "homepage": "https://github.com/joshua-shane/iac-guard#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "yaml": "^2.4.0",
+    "@cdktf/hcl2json": "^0.20.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "@types/node": "^24.0.0"
+  }
+}

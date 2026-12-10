@@ -1,0 +1,62 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.8.0",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_s3_bucket.planned",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "planned",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "bucket": "acme-planned",
+            "acl": "public-read"
+          }
+        },
+        {
+          "address": "aws_db_instance.plan_pg",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "plan_pg",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "identifier": "plan-pg",
+            "publicly_accessible": true,
+            "storage_encrypted": false
+          }
+        },
+        {
+          "address": "aws_security_group.plan_sg",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "plan_sg",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "name": "plan-sg",
+            "ingress": [
+              { "from_port": 22, "to_port": 22, "protocol": "tcp", "cidr_blocks": ["0.0.0.0/0"] }
+            ]
+          }
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.net",
+          "resources": [
+            {
+              "address": "module.net.aws_db_instance.child",
+              "mode": "managed",
+              "type": "aws_db_instance",
+              "name": "child",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "values": { "identifier": "child", "publicly_accessible": false, "storage_encrypted": true }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": []
+}
