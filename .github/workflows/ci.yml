@@ -29,7 +29,8 @@ jobs:
       - name: Bad fixtures must exit 1
         run: |
           for f in examples/dockerfile-bad examples/k8s-bad.yaml examples/tf-bad examples/cfn-bad.yaml; do
-            node dist/cli.js "$f"; rc=$?
+            rc=0
+            node dist/cli.js "$f" || rc=$?
             [ "$rc" -eq 1 ] || { echo "::error::$f should fail the gate (exit $rc)"; exit 1; }
           done
       - name: Rule docs must not drift
