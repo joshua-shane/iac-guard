@@ -29,8 +29,13 @@ interface Classified {
   docs?: YamlDoc[];
 }
 
+/** The `Skipped/notable:` block renders one note per row, so errors are flattened. */
+function oneLine(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
 /** Classify one discovered file into a concrete kind (or skip with a note). */
-function classify(f: DiscoveredFile, content: string): { cls: Classified | null; skipNote?: string; parsed: ParsedFile } {
+function classify(f: DiscoveredFile, content: string): { cls: Classified | null; skipNote?: string; partialNote?: string; parsed: ParsedFile } {
   const base: ParsedFile = {
     absPath: f.absPath,
     relPath: f.relPath,
@@ -49,19 +54,24 @@ function classify(f: DiscoveredFile, content: string): { cls: Classified | null;
       return { cls: null, skipNote: "template file (helm/ansible expressions) — not evaluated as plain YAML", parsed: base };
     }
     if (outcome.docs.length === 0) {
-      return { cls: null, skipNote: outcome.hadErrors ? `YAML parse error: ${outcome.firstError ?? "unknown"}` : "empty YAML", parsed: base };
+      return { cls: null, skipNote: outcome.hadErrors ? `YAML parse error: ${oneLine(outcome.firstError ?? "unknown")}` : "empty YAML", parsed: base };
     }
     const k8sDocs = outcome.docs.filter((d) => isKubernetesDoc(d.value));
     const cfnDocs = outcome.docs.filter((d) => isCloudFormationDoc(d.value));
+    // A skipNote means the file was not scanned; a partialNote means it was
+    // scanned but coverage silently shrank, which the caller must still report.
+    const partialNote = outcome.hadErrors
+      ? `partial YAML parse error: ${oneLine(outcome.firstError ?? "unknown")} — only the documents that parsed were evaluated`
+      : undefined;
     if (k8sDocs.length > 0) {
       base.kind = "kubernetes";
       base.yaml = { docs: k8sDocs };
-      return { cls: { kind: "kubernetes", docs: k8sDocs }, parsed: base };
+      return { cls: { kind: "kubernetes", docs: k8sDocs }, partialNote, parsed: base };
     }
     if (cfnDocs.length > 0) {
       base.kind = "cloudformation";
       base.yaml = { docs: cfnDocs };
-      return { cls: { kind: "cloudformation", docs: cfnDocs }, parsed: base };
+      return { cls: { kind: "cloudformation", docs: cfnDocs }, partialNote, parsed: base };
     }
     return { cls: null, skipNote: "YAML is neither Kubernetes (apiVersion+kind) nor CloudFormation (Resources/AWS::) — skipped", parsed: base };
   }
@@ -127,6 +137,7 @@ export async function scan(root: string, opts: ScanOptions): Promise<ScanResult>
     } else if (!cls) {
       continue;
     }
+    if (result.partialNote) skipped.push({ file: parsed.relPath, note: result.partialNote });
     parsedFiles.push(parsed);
     filesScanned++;
 

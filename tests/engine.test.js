@@ -150,3 +150,24 @@ test("Containerfile is discovered and matches a byte-identical Dockerfile", asyn
     fs.rmSync(dockDir, { recursive: true, force: true });
   }
 });
+
+test("a malformed document beside valid ones reports lost coverage instead of passing silently", async () => {
+  const os = await import("node:os");
+  const fs = await import("node:fs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "iacyaml"));
+  try {
+    fs.writeFileSync(
+      path.join(dir, "pods.yaml"),
+      'apiVersion: v1\nkind: Pod\nmetadata:\n  name: a\nspec:\n  containers:\n    - name: c\n      image: nginx\n      securityContext:\n        privileged: true\n---\n"unterminated\n',
+      "utf8"
+    );
+    const r = await scan(dir, opts);
+    assert.ok(r.findings.some((f) => f.ruleId === "K8S-001"), "documents that parsed are still evaluated");
+    const note = r.skipped.find((s) => s.file === "pods.yaml");
+    assert.ok(note, `expected a partial-parse note, got ${JSON.stringify(r.skipped)}`);
+    assert.match(note.note, /^partial YAML parse error: .+ — only the documents that parsed were evaluated$/);
+    assert.ok(!note.note.includes("\n"), "notes stay on one line for the Skipped/notable table");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

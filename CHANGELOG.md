@@ -14,6 +14,14 @@ The format follows Keep a Changelog; this project uses SemVer.
   built from a Containerfile passed the gate with zero Dockerfile findings.
   `Containerfile`, `Containerfile.*` and `*.containerfile` now match the same
   rules as their Dockerfile equivalents.
+- **Partial YAML parse failures are reported instead of passing silently.** When
+  one document of a multi-document file was malformed, the valid documents were
+  still evaluated but nothing was recorded, so a green run quietly covered less
+  than it claimed. These files now emit a `partial YAML parse error` note in
+  `skipped` (`--json`, SARIF and the table footer) next to the findings from the
+  documents that did parse.
+- YAML parse-error notes are flattened to a single line so the `Skipped/notable:`
+  block stays one row per file.
 - `DF-012` reports the scanned file's own name rather than a hardcoded
   "Dockerfile" label.
 
