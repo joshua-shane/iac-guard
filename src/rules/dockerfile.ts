@@ -268,7 +268,7 @@ export const dockerfileRules: Rule[] = [
       if (!ctx.docker) return;
       if (ctx.docker.instructions.length === 0) return;
       if (!ctx.docker.instructions.some((i) => i.directive === "HEALTHCHECK")) {
-        ctx.report({ ruleId: "DF-012", line: 1, resource: "Dockerfile" });
+        ctx.report({ ruleId: "DF-012", line: 1, resource: ctx.file.split("/").pop() ?? ctx.file });
       }
     }
   ),

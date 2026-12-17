@@ -122,3 +122,31 @@ test("--only-rule and --exclude-rule filter", async () => {
   const excl = await scan(ex("dockerfile-bad"), { ...opts, excludeRules: ["DF-001", "DF-003"] });
   assert.ok(!ids(excl).includes("DF-001") && !ids(excl).includes("DF-003"));
 });
+
+test("Containerfile is discovered and matches a byte-identical Dockerfile", async () => {
+  const os = await import("node:os");
+  const fs = await import("node:fs");
+  const { hintFor } = await import("../dist/walk.js");
+  for (const name of ["Containerfile", "containerfile", "Containerfile.dev", "app.containerfile"]) {
+    assert.equal(hintFor(path.join("project", name)), "dockerfile", `${name} should be discovered`);
+  }
+  assert.equal(hintFor(path.join("project", "Container.md")), "other", "prose docs are not build files");
+
+  const body = "FROM alpine:latest\nRUN curl -sSL http://example.invalid/setup.sh | sh\nCOPY . /app\nUSER root\nEXPOSE 2375\n";
+  const mk = (name) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "iacimg"));
+    fs.writeFileSync(path.join(dir, name), body, "utf8");
+    return dir;
+  };
+  const ctrDir = mk("Containerfile");
+  const dockDir = mk("Dockerfile");
+  try {
+    const dock = await scan(dockDir, opts);
+    const ctr = await scan(ctrDir, opts);
+    assert.ok(dock.findings.length > 0, "the Dockerfile spelling must still be the baseline");
+    assert.deepEqual(ctr.findings.map((f) => f.ruleId).sort(), dock.findings.map((f) => f.ruleId).sort());
+  } finally {
+    fs.rmSync(ctrDir, { recursive: true, force: true });
+    fs.rmSync(dockDir, { recursive: true, force: true });
+  }
+});

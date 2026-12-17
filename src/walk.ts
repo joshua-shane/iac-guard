@@ -10,7 +10,13 @@ export type NameHint = DiscoveredFile["hint"];
 export function hintFor(absPath: string): NameHint {
   const base = path.basename(absPath).toLowerCase();
   const ext = path.extname(base);
-  if (base === "dockerfile" || base.startsWith("dockerfile.") || base.endsWith(".dockerfile") || ext === "containerfile") {
+  // path.extname keeps its leading dot, so the old bare "containerfile" test
+  // could never fire and every Podman/buildah Containerfile went unscanned.
+  if (
+    base === "dockerfile" || base === "containerfile" ||
+    base.startsWith("dockerfile.") || base.startsWith("containerfile.") ||
+    base.endsWith(".dockerfile") || base.endsWith(".containerfile")
+  ) {
     return "dockerfile";
   }
   if (ext === ".tf" || ext === ".tf.json" || base.endsWith(".tf.json")) return "terraform";

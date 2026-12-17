@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 The format follows Keep a Changelog; this project uses SemVer.
 
+## Unreleased
+
+### Fixed
+
+- **Containerfiles are now scanned.** Discovery tested
+  `path.extname(...) === "containerfile"`, which can never hold because
+  `extname` keeps its leading dot, so `Containerfile` — the Podman/buildah
+  spelling of the same format — fell through to the ignored `other` hint. Repos
+  built from a Containerfile passed the gate with zero Dockerfile findings.
+  `Containerfile`, `Containerfile.*` and `*.containerfile` now match the same
+  rules as their Dockerfile equivalents.
+- `DF-012` reports the scanned file's own name rather than a hardcoded
+  "Dockerfile" label.
+
 ## 0.1.0
 
 Initial release.

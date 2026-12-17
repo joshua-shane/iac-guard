@@ -1,7 +1,7 @@
 # iac-guard
 
 Offline infrastructure-as-code security checks for **Terraform, Kubernetes,
-Dockerfiles, and CloudFormation** — one binary, no network, no other scanners
+Dockerfiles/Containerfiles, and CloudFormation** — one binary, no network, no other scanners
 shelled out. 71 rules with parsed-position output (file:line:col from real
 AST node ranges, not regex guesswork), SARIF 2.1.0, plan-file mode, PR diff
 gating, inline suppressions, and baselines.
@@ -75,7 +75,7 @@ Full generated reference: **[docs/RULES.md](docs/RULES.md)**
 
 | Family | Count | Highlights |
 | --- | --- | --- |
-| Dockerfile (DF-) | 13 | `:latest`/missing/unpinned base, root USER, ADD URL, secret ENV/ARG, curl\|sh, chmod 777, EXPOSE 22/2375/3389/6379, COPY .ssh/.env/keys, cache/pin hygiene, HEALTHCHECK |
+| Dockerfile / Containerfile (DF-) | 13 | `:latest`/missing/unpinned base, root USER, ADD URL, secret ENV/ARG, curl\|sh, chmod 777, EXPOSE 22/2375/3389/6379, COPY .ssh/.env/keys, cache/pin hygiene, HEALTHCHECK — autodetected from `Dockerfile`, `Dockerfile.*`, `*.dockerfile`, `Containerfile`, `Containerfile.*`, `*.containerfile` |
 | Kubernetes (K8S-) | 26 | privileged, escalation, UID 0, host namespaces, dangerous caps, hostPath escapes (docker.sock → critical), seccomp Unconfined, limits, latest images, literal env secrets, stringData, cluster-admin & wildcard RBAC, exposed Services, Ingress TLS, directory-level NetworkPolicy heuristic |
 | Terraform (TF-) | 22 | S3 ACL/encryption/versioning/PAB/wildcard policy, open SG ingress (critical on 22/3389/full range), RDS public/unencrypted, IAM `Action:"*"`/`Resource:"*"` — literal JSON **and** `jsonencode()` forms, password policy, secret-shaped var defaults, GCS allUsers, GCP firewall 0.0.0.0/0, AKS exposure, local-exec, provider/module pins |
 | CloudFormation (CF-) | 10 | SG `0.0.0.0/0` and `::/0`, admin ports open, IAM wildcards, IAM User AccessKey, S3 PublicAccessBlock, RDS public/unencrypted, DeletionPolicy |
